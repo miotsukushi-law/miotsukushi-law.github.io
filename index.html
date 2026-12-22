@@ -41,7 +41,7 @@ title: 澪標
   </ol>
 </section>
 {%- endif %}
-<div class="block-head"><h2 class="block-title">法與政策快報</h2></div>
+<div class="block-head"><h2 class="block-title">法與政策快報</h2><a href="{{ '/news/' | relative_url }}">像看新聞一樣瀏覽重點</a></div>
 {%- assign d1 = today.items.first.date -%}
 {%- assign w1 = d1 | date: "%w" | plus: 0 %}
 <p class="issue-line" id="issue-line" data-last="{{ d1 | date: '%Y-%m-%d' }}">最新一期　{{ d1 | date: "%-m" }} 月 {{ d1 | date: "%-d" }} 日（週{{ wd[w1] }}）<span class="issue-next"></span></p>
@@ -84,6 +84,7 @@ title: 澪標
 </div>
 
 <p class="home-links">
+  <a href="{{ '/news/' | relative_url }}">新知</a>
   <a href="{{ '/upcoming/' | relative_url }}">追蹤</a>
   <a href="{{ '/weekly/' | relative_url }}">每週回顧</a>
   <a href="{{ '/archive/' | relative_url }}">更新紀錄</a>

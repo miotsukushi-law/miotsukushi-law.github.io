@@ -1,0 +1,61 @@
+---
+layout: default
+title: 新知
+permalink: /news/
+---
+{%- comment -%}像看新聞一樣瀏覽：直接取各期快報的「本期重點」，不必另外挑選或維護。{%- endcomment -%}
+{%- assign days = site.posts | group_by_exp: "p", "p.date | date: '%Y-%m-%d'" -%}
+<header class="lib-head">
+  <h1>新知</h1>
+  <p class="muted">各期快報的重點，一則一兩句，像看新聞一樣往下滑。想知道細節再點進那一期。</p>
+</header>
+<form class="lib-filter" onsubmit="return false">
+  <fieldset class="filter">
+    <legend class="visually-hidden">主題</legend>
+    <label><input type="radio" name="nsec" value="" checked> 全部主題</label>
+    {%- for s in site.sections %}
+    <label class="sec-{{ s.key }}"><input type="radio" name="nsec" value="{{ s.key }}"> {{ s.name }}</label>
+    {%- endfor %}
+  </fieldset>
+</form>
+{%- for d in days limit: 8 %}
+<section class="news-day">
+  <h2>{% include date_zh.html date=d.items.first.date %}</h2>
+  {%- for s in site.sections -%}
+  {%- for p in d.items -%}
+  {%- if p.categories contains s.key -%}
+  {%- assign parts = p.content | split: "本期重點</h2>" -%}
+  {%- if parts.size > 1 -%}
+  {%- assign top = parts[1] | split: "<h2" | first -%}
+  {%- assign lis = top | split: "<li>" %}
+  <div class="news-sec sec-{{ s.key }}" data-sec="{{ s.key }}">
+    <h3><a href="{{ p.url | relative_url }}">{{ s.name }}</a></h3>
+    <ul>
+      {%- for li in lis offset: 1 %}
+      <li>{{ li | split: "</li>" | first | remove: "<p>" | remove: "</p>" | strip }}</li>
+      {%- endfor %}
+    </ul>
+    <p class="news-more"><a href="{{ p.url | relative_url }}">看這一期</a></p>
+  </div>
+  {%- endif -%}
+  {%- endif -%}
+  {%- endfor -%}
+  {%- endfor %}
+</section>
+{%- endfor %}
+<script>
+(function () {
+  document.querySelectorAll('input[name="nsec"]').forEach(function (r) {
+    r.addEventListener('change', function () {
+      document.querySelectorAll('.news-day').forEach(function (day) {
+        var any = false;
+        day.querySelectorAll('.news-sec').forEach(function (n) {
+          n.hidden = !!r.value && n.getAttribute('data-sec') !== r.value;
+          if (!n.hidden) any = true;
+        });
+        day.hidden = !any;
+      });
+    });
+  });
+})();
+</script>
