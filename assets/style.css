@@ -208,7 +208,7 @@ a.tab:hover { color: var(--on-tab); }
 .section-head .tab { display: block; width: fit-content; border-radius: 7px; margin-bottom: .9rem; }
 .section-head p { margin: .3rem 0 0; color: var(--muted); }
 .issue-list { list-style: none; padding: 0; margin: 0; }
-.issue-list li { padding: 1rem 0; border-bottom: 1px solid var(--rule); }
+.issue-list > li { padding: 1rem 0; border-bottom: 1px solid var(--rule); }
 .issue-list a { text-decoration: none; color: var(--ink); display: block; }
 .issue-list time { display: block; font-family: var(--sans); font-weight: 500; color: var(--sec); font-size: .95rem; }
 .issue-list .sum { display: block; margin-top: .2rem; }
