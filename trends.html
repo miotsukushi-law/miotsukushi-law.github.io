@@ -1,0 +1,26 @@
+---
+layout: default
+title: 每月趨勢
+permalink: /trends/
+---
+{%- assign list = site.trends | sort: "date" | reverse -%}
+<header class="section-head sec-articles">
+  <span class="tab">趨勢</span>
+  <h1>每月趨勢</h1>
+  <p>每月 3 日整理一次，把上個月五份快報裡相關的事件串起來看。由 Claude AI 自動生成，和站主自己寫的「文章」不同。</p>
+</header>
+{%- if list.size > 0 %}
+<ol class="issue-list art-list sec-articles">
+  {%- for a in list %}
+  <li>
+    <a href="{{ a.url | relative_url }}">
+      <time datetime="{{ a.date | date_to_xmlschema }}">{% include date_zh.html date=a.date %}</time>
+      <span class="art-title">{{ a.title }}</span>
+      {%- if a.summary %}<span class="sum">{{ a.summary }}</span>{% endif %}
+    </a>
+  </li>
+  {%- endfor %}
+</ol>
+{%- else %}
+<p class="muted">第一篇預定在 2027 年 1 月 3 日發布。</p>
+{%- endif %}

@@ -20,7 +20,7 @@ title: 澪標
 {%- if days.size == 0 %}
 <section class="empty">
   <h2>第一期還在路上</h2>
-  <p>人權與性別快報每週一、週四凌晨發布，勞動、數位、永續快報每週二、週五凌晨發布。</p>
+  <p>人權與性別快報每週一、週四凌晨發布，勞動、數位快報每週二、週五凌晨發布，永續快報每週五凌晨發布。</p>
 </section>
 {%- else %}
 {%- assign today = days.first %}
@@ -87,6 +87,9 @@ title: 澪標
   <a href="{{ '/news/' | relative_url }}">新知</a>
   <a href="{{ '/upcoming/' | relative_url }}">追蹤</a>
   <a href="{{ '/weekly/' | relative_url }}">每週回顧</a>
+  {%- if site.trends.size > 0 %}
+  <a href="{{ '/trends/' | relative_url }}">每月趨勢</a>
+  {%- endif %}
   <a href="{{ '/archive/' | relative_url }}">更新紀錄</a>
   <a href="{{ '/library/' | relative_url }}">收藏</a>
 </p>

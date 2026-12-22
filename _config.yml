@@ -34,11 +34,14 @@ sections:
   - key: esg
     name: 永續
     full: ESG 與供應鏈風險每日快報
-    freq: 每週二、五
-    days: [2, 5]
+    freq: 每週五
+    days: [5]
 
 collections:
   articles:
+    output: true
+  # 每月趨勢：每月 3 日由排程任務產生，規格見 PUBLISHING.md 第 6 節
+  trends:
     output: true
 
 disclaimer: 本站的快報內容由 Claude AI 自動蒐集生成，不代表站主本人的立場和意見，僅供研究參考，不構成法律意見。引用前請查核原始來源。
