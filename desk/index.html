@@ -60,12 +60,13 @@ const digest=async b=>e(await C.digest('SHA-256',b)).slice(0,22);
 async function priv(p){const n=p.normalize('NFKC').trim(),a=[...new Set([canon(p),n,strip(n)])];for(const x of a){try{return await C.decrypt({name:'AES-GCM',iv:d(K.iv)},await derive(x,K.kdf,['decrypt']),d(K.priv))}catch(_){}}return null}
 async function open(key,remembered){
  const w=X.wu.fp===K.fp?X.wu.w:K.wrap&&K.wrap.id===X.id?K.wrap.w:null;if(!w)throw Error('mismatch');
- const dek=await C.decrypt(RSA,key,d(w));
+ await show(await C.decrypt(RSA,key,d(w)),remembered)}
+async function show(dek,remembered){
  const z=await C.decrypt({name:'AES-GCM',iv:d(X.iv)},await C.importKey('raw',dek,'AES-GCM',false,['decrypt']),d(X.ct));
  const o=JSON.parse(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
  $('lk').remove();const c=document.createElement('style');c.textContent=(o.font?'@font-face{font-family:DeskSerif;font-weight:700;src:url(data:font/woff2;base64,'+o.font+') format("woff2")}':'')+o.css;document.head.append(c);
  document.body.innerHTML=o.html;
- window.__desk={data:o.data,ls:o.ls,remembered,
+ window.__desk={data:o.data,ls:o.ls,remembered,open:!!X.k,
   forget:()=>idb('readwrite',s=>s.clear()).catch(()=>{}),
   async changePass(p){const kp=await C.generateKey({name:'RSA-OAEP',modulusLength:3072,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},true,['encrypt','decrypt']);
    const pub=await C.exportKey('spki',kp.publicKey),pk=await C.exportKey('pkcs8',kp.privateKey),kdf={salt:e(crypto.getRandomValues(new Uint8Array(16))),iter:600000},iv=crypto.getRandomValues(new Uint8Array(12));
@@ -81,7 +82,8 @@ async function go(ev){ev.preventDefault();const p=$('p').value;if(!p.trim())retu
 (async()=>{
  if(!C||!self.DecompressionStream||!self.indexedDB){say('這個瀏覽器太舊，請更新後再打開。');return}
  $('f').addEventListener('submit',go);$('v').onclick=()=>{const p=$('p'),t=p.type==='password';p.type=t?'text':'password';$('v').textContent=t?'隱藏':'顯示';p.focus()};
- try{[K,X]=await Promise.all([get('key.json'),get('vault.json')])}catch(_){say('檔案下載不到，檢查網路後重新整理。');$('b').disabled=true;return}
+ try{X=await get('vault.json');if(!X.k)K=await get('key.json')}catch(_){say('檔案下載不到，檢查網路後重新整理。');$('b').disabled=true;return}
+ if(X.k){try{await show(d(X.k),false)}catch(_){document.body.textContent='打不開，重新整理再試一次。'}return}
  let m=null;try{m=await idb('readonly',s=>s.get('d'))}catch(_){}
  if(m&&m.fp===K.fp){try{await open(m.key,true);return}catch(_){}}
  if(m&&m.fp!==K.fp){idb('readwrite',s=>s.clear()).catch(()=>{});say('密語換過了，請輸入新的。')}
