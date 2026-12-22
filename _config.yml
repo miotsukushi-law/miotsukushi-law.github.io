@@ -9,27 +9,33 @@ kramdown:
   input: GFM
   hard_wrap: false
 
+# days：發行日，0 是週日、1 是週一，首頁「下一期」依這裡計算；改排程時連同 freq 一起改
 sections:
   - key: human-rights
     name: 人權
     full: 國際人權法每日快報
     freq: 每週一、四
+    days: [1, 4]
   - key: gender
     name: 性別
     full: 性別法與理論每日快報
     freq: 每週一、四
+    days: [1, 4]
   - key: labour
     name: 勞動
     full: 勞動法每日快報
     freq: 每週二、五
+    days: [2, 5]
   - key: digital
     name: 數位
     full: AI 與數位治理每日快報
     freq: 每週二、五
+    days: [2, 5]
   - key: esg
     name: 永續
     full: ESG 與供應鏈風險每日快報
     freq: 每週二、五
+    days: [2, 5]
 
 collections:
   articles:

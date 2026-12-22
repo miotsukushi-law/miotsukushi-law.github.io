@@ -318,6 +318,10 @@ mark { background: var(--mark-bg); color: inherit; padding: 0 .1em; }
 .up-title { margin: 0; line-height: 1.6; }
 .up-title a { color: var(--ink); text-decoration: none; }
 .up-title a:hover { text-decoration: underline; color: var(--sec, var(--ink)); }
+.up-alts { margin: .2rem 0 0; font-family: var(--sans); font-size: .8rem; color: var(--muted); }
+.up-alts summary { cursor: pointer; width: fit-content; }
+.up-alts ul { margin: .2rem 0 .3rem; padding-left: 1.2rem; line-height: 1.7; }
+.up-alts a { color: var(--muted); }
 .up-foot { margin: .2rem 0 0; font-family: var(--sans); font-size: .8rem; color: var(--muted); }
 .up-foot a { color: var(--muted); }
 .up-month { margin-top: 2rem; }

@@ -94,6 +94,7 @@ title: 澪標
 <script>
 (function () {
   var dg = "〇一二三四五六七八九", wd = "日一二三四五六";
+  var PLAN = [{% for s in site.sections %}{ n: {{ s.name | jsonify }}, d: {{ s.days | jsonify }} }{% unless forloop.last %}, {% endunless %}{% endfor %}];
   function num(n) { return n <= 10 ? (n === 10 ? "十" : dg[n]) : n < 20 ? "十" + (n % 10 ? dg[n % 10] : "") : dg[Math.floor(n / 10)] + "十" + (n % 10 ? dg[n % 10] : ""); }
   function taipei(d) { var t = new Date(d.getTime() + 8 * 3600e3); return { y: t.getUTCFullYear(), m: t.getUTCMonth() + 1, d: t.getUTCDate(), w: t.getUTCDay() }; }
   function iso(o) { return o.y + "-" + String(o.m).padStart(2, "0") + "-" + String(o.d).padStart(2, "0"); }
@@ -106,12 +107,13 @@ title: 澪標
     }
     var line = document.getElementById("issue-line");
     if (line) {
-      var last = line.getAttribute("data-last"), base = new Date(), n;
+      var last = line.getAttribute("data-last"), base = new Date(), n, due = [];
       for (var i = 0; i < 8; i++) {
         n = taipei(new Date(base.getTime() + i * 864e5));
-        if ((n.w === 1 || n.w === 4) && iso(n) > last) break;
+        due = PLAN.filter(function (s) { return s.d.indexOf(n.w) >= 0; });
+        if (due.length && iso(n) > last) break;
       }
-      line.querySelector(".issue-next").textContent = "　・　下一期　" + n.m + " 月 " + n.d + " 日（週" + wd[n.w] + "）";
+      line.querySelector(".issue-next").textContent = "　・　下一期　" + n.m + " 月 " + n.d + " 日（週" + wd[n.w] + "）" + due.map(function (s) { return s.n; }).join("、");
     }
   }
   paint();

@@ -29,23 +29,53 @@
   var today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
   var thisMonth = today.slice(0, 7);
 
-  // 整理與去重：同一天、同一連結（沒有連結就用標題）視為同一件事，主題合併
-  var seen = {}, items = [];
+  // 整理與去重：同一天、標題講同一件事就合併（各期常換用不同來源連結，不能只比連結）。
+  // 資料由新到舊排列，合併後以最新一期的標題與連結為準，其他寫法收在「其他期的登記」。
+  function feat(t) {
+    var n = String(t).replace(/（[^（）]*）/g, '').replace(/\([^()]*\)/g, '').toLowerCase();
+    var lat = {}, cj = {};
+    (n.match(/[a-z][a-z0-9.\-]*|\d+/g) || []).forEach(function (w) { if (w.length > 1) lat[w] = 1; });
+    (n.match(/[\u3400-\u9fff]+/g) || []).forEach(function (r) { for (var i = 0; i < r.length - 1; i++) cj[r.slice(i, i + 2)] = 1; });
+    lat = Object.keys(lat); cj = Object.keys(cj);
+    return { lat: lat, cj: cj, words: lat.some(function (w) { return /[a-z]/.test(w); }) };
+  }
+  function overlap(a, b) {
+    var n = a.filter(function (w) { return b.indexOf(w) >= 0; }).length, m = Math.min(a.length, b.length);
+    return { n: n, r: m ? n / m : 0 };
+  }
+  // l：英文字與數字（案名、法案號、屆次）的重疊；c：中文兩字詞的重疊
+  function sameEvent(a, b, sameUrl) {
+    var c = overlap(a.cj, b.cj), l = overlap(a.lat, b.lat);
+    if (sameUrl && c.r >= 0.45) return true;
+    if (Math.min(a.cj.length, b.cj.length) < 5) return l.n >= 2 && l.r >= 0.66;
+    if (!a.lat.length || !b.lat.length) return c.r >= (a.words || b.words ? 0.75 : 0.57);
+    if (!l.n) return false;
+    return l.r >= 0.66 && c.r >= 0.45 && (l.n >= 2 || c.r >= 0.55);
+  }
+  var byDay = {}, items = [];
   (data.items || []).forEach(function (x) {
     var d = String(x.d || '').slice(0, 10);
     if (!/^\d{4}-\d{2}(-\d{2})?$/.test(d) || !x.t) return;
-    var key = d + '|' + (x.u || x.t);
+    var key = d + '|' + (x.u || x.t), f = feat(x.t);
     var secs = Array.isArray(x.s) ? x.s : [];
-    if (seen[key]) {
-      secs.forEach(function (s) { if (seen[key].s.indexOf(s) < 0) seen[key].s.push(s); });
-      return;
+    var day = byDay[d] = byDay[d] || [];
+    var it = day.filter(function (g) {
+      return g.seen.some(function (y) { return y.t === x.t || sameEvent(f, y.f, !!x.u && y.u === x.u); });
+    })[0];
+    if (it) {
+      secs.forEach(function (s) { if (it.s.indexOf(s) < 0) it.s.push(s); });
+      if (it.keys.indexOf(key) < 0) it.keys.push(key);
+      if (!it.seen.some(function (y) { return y.t === x.t; })) it.alts.push({ t: x.t, u: x.u || '' });
+    } else {
+      it = { key: key, keys: [key], seen: [], alts: [], d: d, t: x.t, k: x.k || '', u: x.u || '', s: secs.slice(), src: x.src || '', srcT: x.srcT || '' };
+      day.push(it); items.push(it);
     }
-    var it = { key: key, d: d, t: x.t, k: x.k || '', u: x.u || '', s: secs.slice(), src: x.src || '', srcT: x.srcT || '' };
-    seen[key] = it; items.push(it);
+    it.seen.push({ t: x.t, u: x.u || '', f: f });
   });
+  function itemHidden(x) { return x.keys.some(isHidden); }
   function sortKey(x) { return x.d.length === 7 ? x.d + '-99' : x.d; }
   items.sort(function (a, b) { return sortKey(a) < sortKey(b) ? -1 : sortKey(a) > sortKey(b) ? 1 : 0; });
-  function visible() { return items.filter(function (x) { return !isHidden(x.key); }); }
+  function visible() { return items.filter(function (x) { return !itemHidden(x); }); }
   function isUpcoming(x) { return x.d.length === 7 ? x.d >= thisMonth : x.d >= today; }
   function daysLeft(x) {
     if (x.d.length === 7) return null;
@@ -97,6 +127,8 @@
       '<time class="up-date" datetime="' + esc(x.d) + '">' + dateLabel(x) + '</time>' +
       '<div class="up-main"><p class="up-meta">' + countLabel(x) + (x.k ? '<span class="up-kind">' + esc(x.k) + '</span>' : '') + secChips + '</p>' +
       '<p class="up-title">' + title + '</p>' +
+      (x.alts.length && !opts.compact ? '<details class="up-alts"><summary>其他期的登記（' + x.alts.length + '）</summary><ul>' +
+        x.alts.map(function (y) { return '<li>' + (y.u ? '<a href="' + esc(y.u) + '" target="_blank" rel="noopener">' + esc(y.t) + '</a>' : esc(y.t)) + '</li>'; }).join('') + '</ul></details>' : '') +
       (foot.length ? '<p class="up-foot">' + foot.join('<span aria-hidden="true">　</span>') + '</p>' : '') +
       '</div></li>';
   }
@@ -190,7 +222,7 @@
       var showPast = pastBox && pastBox.checked;
       var inSec = function (x) { return !sec || x.s.indexOf(sec) >= 0; };
       var pool = visible().filter(inSec);
-      var hid = items.filter(function (x) { return isHidden(x.key) && inSec(x); });
+      var hid = items.filter(function (x) { return itemHidden(x) && inSec(x); });
       if (pickedDay) {
         var dayItems = pool.filter(function (x) { return x.d === pickedDay; });
         list.innerHTML = '<section class="up-month"><h2>' + dayLabel(pickedDay) + '</h2>' +
@@ -258,11 +290,13 @@
       if (r) {
         e.preventDefault();
         var rk = r.getAttribute('data-key');
-        lsDel(LS, rk);
-        if (Object.prototype.hasOwnProperty.call(SERVER, rk)) {
-          lsAdd(LR, rk);
-          if (SERVER[rk]) window.open('https://github.com/' + repo + '/delete/main/_data/upcoming_hidden/' + encodeURIComponent(SERVER[rk]) + '.yml', '_blank', 'noopener');
-        }
+        var ri = items.filter(function (x) { return x.key === rk; })[0];
+        (ri ? ri.keys : [rk]).forEach(function (k) {
+          lsDel(LS, k);
+          if (!Object.prototype.hasOwnProperty.call(SERVER, k)) return;
+          lsAdd(LR, k);
+          if (SERVER[k]) window.open('https://github.com/' + repo + '/delete/main/_data/upcoming_hidden/' + encodeURIComponent(SERVER[k]) + '.yml', '_blank', 'noopener');
+        });
         render();
         return;
       }
@@ -272,7 +306,7 @@
       e.preventDefault();
       var key = a.getAttribute('data-key');
       var it = items.filter(function (x) { return x.key === key; })[0];
-      lsDel(LR, key);
+      (it ? it.keys : [key]).forEach(function (k) { lsDel(LR, k); });
       lsAdd(LS, key);
       render();
       if (it) window.open(ghNew('upcoming_hidden', stamp() + '.yml', [
