@@ -15,6 +15,9 @@ sitemap: false
 :root{--p:#f6efdf;--c:#fcf8ee;--i:#2b2523;--m:#6b5f57;--r:#c9b893;--a:#24587a;--e:#a3262b;color-scheme:light dark}
 @media (prefers-color-scheme:dark){:root{--p:#26201f;--c:#2f2827;--i:#ece3d2;--m:#b3a697;--r:#5c4f49;--a:#9cc2d8;--e:#f0a29b}}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
+#w{margin:0;color:var(--m);opacity:0;animation:w 0s .7s forwards}
+@keyframes w{to{opacity:1}}
 body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;background:var(--p);color:var(--i);font:400 1rem/1.7 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;padding:24px}
 form{width:min(22rem,100%);display:grid;gap:.9rem}
 label{font-weight:500}
@@ -33,6 +36,7 @@ label{font-weight:500}
 </style>
 </head>
 <body>
+<p id="w" role="status">正在打開</p>
 <form id="f" hidden>
 <input class="h" type="text" name="username" autocomplete="username" value="desk" tabindex="-1" aria-hidden="true">
 <label for="p">密語</label>
@@ -47,7 +51,9 @@ label{font-weight:500}
 const $=i=>document.getElementById(i),C=self.crypto&&crypto.subtle,T=new TextEncoder(),U=new TextDecoder();
 const d=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const e=u=>{let s='';const a=new Uint8Array(u);for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode.apply(null,a.subarray(i,i+8192));return btoa(s)};
-const say=t=>{$('s').textContent=t;$('f').hidden=false};
+const nw=()=>{const w=$('w');if(w)w.remove()};
+const say=t=>{nw();$('s').textContent=t;$('f').hidden=false};
+const fail=t=>{const w=$('w');w.textContent=t;w.style.cssText='opacity:1;animation:none;color:var(--i)'};
 const RSA={name:'RSA-OAEP',hash:'SHA-256'};
 let K,X;
 const idb=(m,f)=>new Promise((ok,no)=>{const q=indexedDB.open('desk',1);q.onupgradeneeded=()=>q.result.createObjectStore('k');q.onerror=()=>no(q.error);q.onsuccess=()=>{const t=q.result.transaction('k',m),r=f(t.objectStore('k'));t.oncomplete=()=>{q.result.close();ok(r&&r.result)};t.onerror=t.onabort=()=>{q.result.close();no(t.error)}}});
@@ -80,14 +86,14 @@ async function go(ev){ev.preventDefault();const p=$('p').value;if(!p.trim())retu
  catch(x){say(x.message==='mismatch'?'鎖和內容的版本對不起來。剛更新過的話，等幾分鐘再重新整理。':'打不開，重新整理再試一次。')}
  finally{const q=$('b');if(q){q.disabled=false;q.textContent='打開'}}}
 (async()=>{
- if(!C||!self.DecompressionStream||!self.indexedDB){say('這個瀏覽器太舊，請更新後再打開。');return}
+ if(!C||!self.DecompressionStream||!self.indexedDB){fail('這個瀏覽器太舊，請更新後再打開。');return}
  $('f').addEventListener('submit',go);$('v').onclick=()=>{const p=$('p'),t=p.type==='password';p.type=t?'text':'password';$('v').textContent=t?'隱藏':'顯示';p.focus()};
- try{X=await get('vault.json');if(!X.k)K=await get('key.json')}catch(_){say('檔案下載不到，檢查網路後重新整理。');$('b').disabled=true;return}
+ try{X=await get('vault.json');if(!X.k)K=await get('key.json')}catch(_){fail('檔案下載不到，檢查網路後重新整理。');return}
  if(X.k){try{await show(d(X.k),false)}catch(_){document.body.textContent='打不開，重新整理再試一次。'}return}
  let m=null;try{m=await idb('readonly',s=>s.get('d'))}catch(_){}
  if(m&&m.fp===K.fp){try{await open(m.key,true);return}catch(_){}}
  if(m&&m.fp!==K.fp){idb('readwrite',s=>s.clear()).catch(()=>{});say('密語換過了，請輸入新的。')}
- $('f').hidden=false;$('p').focus()
+ nw();$('f').hidden=false;$('p').focus()
 })();
 })();
 </script>
